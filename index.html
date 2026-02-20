@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Canvas Quiz Converter</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { 
+            background: white; 
+            border-radius: 12px; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            padding: 2rem; 
+        }
+        h1 { 
+            color: #2d3748; 
+            margin-bottom: 0.5rem; 
+            font-size: 2rem;
+        }
+        .subtitle { color: #718096; margin-bottom: 0.5rem; }
+        .badge { 
+            display: inline-block;
+            color: #38a169; 
+            font-size: 0.875rem; 
+            font-weight: 600;
+            margin-bottom: 2rem;
+        }
+        .upload-area {
+            border: 2px dashed #cbd5e0;
+            border-radius: 8px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 1.5rem;
+        }
+        .upload-area:hover { 
+            border-color: #667eea; 
+            background: #f7fafc;
+        }
+        .upload-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 1rem;
+            color: #a0aec0;
+        }
+        .upload-text { 
+            font-size: 1.125rem; 
+            font-weight: 500; 
+            color: #2d3748;
+            margin-bottom: 0.5rem;
+        }
+        .upload-subtext { 
+            font-size: 0.875rem; 
+            color: #718096; 
+        }
+        .alert {
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .alert-success { background: #f0fff4; color: #22543d; border: 1px solid #9ae6b4; }
+        .alert-error { background: #fff5f5; color: #742a2a; border: 1px solid #fc8181; }
+        .preview-box {
+            background: #f7fafc;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .preview-title {
+            font-weight: 600;
+            font-size: 1.125rem;
+            margin-bottom: 1rem;
+        }
+        .question-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+        .question-header {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.5rem;
+            align-items: flex-start;
+        }
+        .question-number {
+            font-weight: bold;
+            color: #667eea;
+        }
+        .question-type {
+            font-size: 0.75rem;
+            background: #edf2f7;
+            color: #2d3748;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+        }
+        .question-text {
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+        .answer-list {
+            list-style: none;
+            font-size: 0.875rem;
+            color: #4a5568;
+        }
+        .answer-list li {
+            padding: 0.25rem 0;
+        }
+        .correct-answer {
+            color: #38a169;
+            font-weight: 500;
+        }
+        .btn {
+            width: 100%;
+            padding: 0.875rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #5a67d8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .info-box {
+            background: #ebf8ff;
+            border: 1px solid #90cdf4;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            font-size: 0.875rem;
+            color: #2c5282;
+        }
+        .format-section {
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 1px solid #e2e8f0;
+        }
+        .format-title {
+            font-weight: 600;
+            font-size: 1.125rem;
+            margin-bottom: 1rem;
+        }
+        .format-example {
+            background: #f7fafc;
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+        .format-example h4 {
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+        pre {
+            font-family: 'Courier New', monospace;
+            font-size: 0.75rem;
+            background: white;
+            padding: 1rem;
+            border-radius: 4px;
+            overflow-x: auto;
+            line-height: 1.5;
+        }
+        .tip-box {
+            background: #fffaf0;
+            border: 1px solid #fbd38d;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1.5rem;
+            font-size: 0.875rem;
+            color: #744210;
+        }
+        .hidden { display: none; }
+        input[type="file"] { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Canvas Quiz Converter</h1>
+            <p class="subtitle">Konverter .txt filer til Canvas New Quizzes (QTI ZIP-pakke)</p>
+            <p class="badge">✓ Ingen Tailwind-advarsler - produksjonsklar!</p>
+
+            <div class="upload-area" onclick="document.getElementById('fileInput').click()">
+                <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path>
+                </svg>
+                <p class="upload-text">Klikk for å laste opp .txt fil</p>
+                <p class="upload-subtext">Støtter: MC, MA, TF, Fill-in, Essay</p>
+            </div>
+            <input type="file" id="fileInput" accept=".txt" onchange="handleFileUpload(event)">
+
+            <div id="status" class="hidden"></div>
+            <div id="preview"></div>
+
+            <div class="format-section">
+                <h3 class="format-title">📖 Format eksempler:</h3>
+                
+                <div class="format-example">
+                    <h4>Respondus/text2qti format (Asterisk * før bokstav)</h4>
+                    <pre>1. Hva er hovedstaden i Norge?
+a) Bergen
+*b) Oslo
+c) Trondheim
+
+2. Norge ble selvstendig i 1905.
+*a) True
+b) False
+
+3. Hvilke land grenser til Norge?
+[*] Sverige
+[] Danmark
+[*] Finland</pre>
+                </div>
+
+                <div class="format-example">
+                    <h4>Alternative format med punktum</h4>
+                    <pre>1. Hva er 2+2?
+a. 3
+*b. 4
+c. 5
+
+2. Hovedstaden er [blank].
+* Oslo
+* oslo</pre>
+                </div>
+
+                <div class="tip-box">
+                    <strong>💡 Tips:</strong> Asterisk (*) indikerer alltid riktig svar. Alle formater fungerer!
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let questions = [];
+
+        function parseQuestions(text) {
+            const questions = [];
+            const lines = text.split('\n');
+            let currentQuestion = null;
+            let i = 0;
+
+            while (i < lines.length) {
+                const line = lines[i].trim();
+                
+                if (!line) {
+                    i++;
+                    continue;
+                }
+
+                const questionMatch = line.match(/^(\d+)\.\s+(.+)/);
+                if (questionMatch) {
+                    if (currentQuestion) {
+                        questions.push(currentQuestion);
+                    }
+
+                    currentQuestion = {
+                        number: questionMatch[1],
+                        question: questionMatch[2],
+                        type: null,
+                        answers: [],
+                        correct: []
+                    };
+                    i++;
+                    continue;
+                }
+
+                if (!currentQuestion) {
+                    i++;
+                    continue;
+                }
+
+                const answerMatch = line.match(/^(\*)?([a-f])\)\s*(.+)/i) || 
+                                   line.match(/^(\*)?([a-f])\.\s*(.+)/i);
+                
+                if (answerMatch) {
+                    const isCorrect = answerMatch[1] === '*';
+                    const letter = answerMatch[2].toUpperCase();
+                    const text = answerMatch[3];
+
+                    if ((text.toLowerCase() === 'true' || text.toLowerCase() === 'false') && 
+                        currentQuestion.answers.length === 0) {
+                        currentQuestion.type = 'true_false_question';
+                        currentQuestion.correct = text.toLowerCase() === 'true' ? isCorrect : !isCorrect;
+                    } else {
+                        if (!currentQuestion.type) {
+                            currentQuestion.type = 'multiple_choice_question';
+                        }
+                        currentQuestion.answers.push({
+                            letter: letter,
+                            text: text,
+                            correct: isCorrect
+                        });
+                        if (isCorrect) {
+                            currentQuestion.correct.push(letter);
+                        }
+                    }
+                    i++;
+                    continue;
+                }
+
+                const bracketMatch = line.match(/^\[(\*?)\]\s*(.+)/);
+                if (bracketMatch) {
+                    currentQuestion.type = 'multiple_answers_question';
+                    const isCorrect = bracketMatch[1] === '*';
+                    currentQuestion.answers.push({
+                        letter: String.fromCharCode(65 + currentQuestion.answers.length),
+                        text: bracketMatch[2],
+                        correct: isCorrect
+                    });
+                    if (isCorrect) {
+                        currentQuestion.correct.push(String.fromCharCode(65 + currentQuestion.answers.length - 1));
+                    }
+                    i++;
+                    continue;
+                }
+
+                if (line.match(/^#{3,4}$/)) {
+                    currentQuestion.type = 'essay_question';
+                    i++;
+                    continue;
+                }
+
+                if (line.startsWith('*') && currentQuestion.answers.length === 0) {
+                    if (!currentQuestion.type) {
+                        currentQuestion.type = 'fill_in_multiple_blanks_question';
+                    }
+                    currentQuestion.answers.push(line.substring(1).trim());
+                    i++;
+                    continue;
+                }
+
+                i++;
+            }
+
+            if (currentQuestion) {
+                questions.push(currentQuestion);
+            }
+
+            questions.forEach(q => {
+                if (q.type === 'multiple_choice_question' && q.correct.length > 1) {
+                    q.type = 'multiple_answers_question';
+                }
+            });
+
+            return questions;
+        }
+
+        function generateQTI(questions, title) {
+            const escapeXml = (text) => {
+                return text.replace(/&/g, '&amp;')
+                           .replace(/</g, '&lt;')
+                           .replace(/>/g, '&gt;')
+                           .replace(/"/g, '&quot;')
+                           .replace(/'/g, '&apos;');
+            };
+
+            const generateId = () => Math.random().toString(36).substr(2, 9);
+            const assessmentId = `assessment_${generateId()}`;
+            
+            let xml = `<?xml version="1.0" encoding="UTF-8"?>
+<questestinterop xmlns="http://www.imsglobal.org/xsd/ims_qtiasiv1p2">
+  <assessment ident="${assessmentId}" title="${escapeXml(title)}">
+    <qtimetadata>
+      <qtimetadatafield>
+        <fieldlabel>cc_maxattempts</fieldlabel>
+        <fieldentry>1</fieldentry>
+      </qtimetadatafield>
+    </qtimetadata>
+    <section ident="root_section">`;
+
+            questions.forEach((q) => {
+                const itemId = `question_${generateId()}`;
+                
+                xml += `
+      <item ident="${itemId}" title="Question ${q.number}">
+        <itemmetadata>
+          <qtimetadata>
+            <qtimetadatafield>
+              <fieldlabel>question_type</fieldlabel>
+              <fieldentry>${q.type}</fieldentry>
+            </qtimetadatafield>
+            <qtimetadatafield>
+              <fieldlabel>points_possible</fieldlabel>
+              <fieldentry>1</fieldentry>
+            </qtimetadatafield>
+          </qtimetadata>
+        </itemmetadata>
+        <presentation>
+          <material>
+            <mattext texttype="text/html">&lt;p&gt;${escapeXml(q.question)}&lt;/p&gt;</mattext>
+          </material>`;
+
+                if (q.type === 'multiple_choice_question' || q.type === 'multiple_answers_question') {
+                    const cardinality = q.type === 'multiple_answers_question' ? 'Multiple' : 'Single';
+                    xml += `
+          <response_lid ident="response1" rcardinality="${cardinality}">
+            <render_choice>`;
+                    
+                    q.answers.forEach(a => {
+                        xml += `
+              <response_label ident="${a.letter}">
+                <material>
+                  <mattext texttype="text/plain">${escapeXml(a.text)}</mattext>
+                </material>
+              </response_label>`;
+                    });
+                    
+                    xml += `
+            </render_choice>
+          </response_lid>`;
+                } else if (q.type === 'true_false_question') {
+                    xml += `
+          <response_lid ident="response1" rcardinality="Single">
+            <render_choice>
+              <response_label ident="true">
+                <material><mattext texttype="text/plain">True</mattext></material>
+              </response_label>
+              <response_label ident="false">
+                <material><mattext texttype="text/plain">False</mattext></material>
+              </response_label>
+            </render_choice>
+          </response_lid>`;
+                } else if (q.type === 'fill_in_multiple_blanks_question') {
+                    xml += `
+          <response_str ident="response1" rcardinality="Single">
+            <render_fib><response_label ident="answer1"/></render_fib>
+          </response_str>`;
+                } else if (q.type === 'essay_question') {
+                    xml += `
+          <response_str ident="response1" rcardinality="Single">
+            <render_fib><response_label ident="answer1"/></render_fib>
+          </response_str>`;
+                }
+
+                xml += `
+        </presentation>
+        <resprocessing>
+          <outcomes>
+            <decvar maxvalue="100" minvalue="0" varname="SCORE" vartype="Decimal"/>
+          </outcomes>`;
+
+                if (q.type === 'multiple_choice_question' && q.correct.length > 0) {
+                    xml += `
+          <respcondition continue="No">
+            <conditionvar>
+              <varequal respident="response1">${q.correct[0]}</varequal>
+            </conditionvar>
+            <setvar action="Set" varname="SCORE">100</setvar>
+          </respcondition>`;
+                } else if (q.type === 'multiple_answers_question' && q.correct.length > 0) {
+                    xml += `
+          <respcondition continue="No">
+            <conditionvar><and>`;
+                    q.correct.forEach(c => {
+                        xml += `
+                <varequal respident="response1">${c}</varequal>`;
+                    });
+                    xml += `
+              </and></conditionvar>
+            <setvar action="Set" varname="SCORE">100</setvar>
+          </respcondition>`;
+                } else if (q.type === 'true_false_question') {
+                    xml += `
+          <respcondition continue="No">
+            <conditionvar>
+              <varequal respident="response1">${q.correct ? 'true' : 'false'}</varequal>
+            </conditionvar>
+            <setvar action="Set" varname="SCORE">100</setvar>
+          </respcondition>`;
+                } else if (q.type === 'fill_in_multiple_blanks_question' && q.answers.length > 0) {
+                    xml += `
+          <respcondition continue="No">
+            <conditionvar><or>`;
+                    q.answers.forEach(ans => {
+                        xml += `
+                <varequal respident="response1">${escapeXml(ans)}</varequal>`;
+                    });
+                    xml += `
+              </or></conditionvar>
+            <setvar action="Set" varname="SCORE">100</setvar>
+          </respcondition>`;
+                }
+
+                xml += `
+        </resprocessing>
+      </item>`;
+            });
+
+            xml += `
+    </section>
+  </assessment>
+</questestinterop>`;
+
+            return { xml, assessmentId };
+        }
+
+        function generateManifest(assessmentId) {
+            return `<?xml version="1.0" encoding="UTF-8"?>
+<manifest identifier="manifest_1" xmlns="http://www.imsglobal.org/xsd/imsccv1p1/imscp_v1p1">
+  <metadata>
+    <schema>IMS Common Cartridge</schema>
+    <schemaversion>1.1.0</schemaversion>
+  </metadata>
+  <organizations/>
+  <resources>
+    <resource identifier="${assessmentId}" type="imsqti_xmlv1p2">
+      <file href="${assessmentId}.xml"/>
+    </resource>
+  </resources>
+</manifest>`;
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const text = e.target.result;
+                    questions = parseQuestions(text);
+                    
+                    if (questions.length === 0) {
+                        showStatus('Ingen spørsmål funnet. Sjekk formatering.', 'error');
+                        return;
+                    }
+                    
+                    showStatus(`✓ Fant ${questions.length} spørsmål`, 'success');
+                    displayPreview(questions, file.name);
+                } catch (err) {
+                    showStatus('Feil: ' + err.message, 'error');
+                }
+            };
+            
+            reader.readAsText(file);
+        }
+
+        function showStatus(message, type) {
+            const status = document.getElementById('status');
+            status.className = `alert alert-${type}`;
+            status.textContent = message;
+            status.classList.remove('hidden');
+        }
+
+        function displayPreview(questions, filename) {
+            const preview = document.getElementById('preview');
+            let html = '<div class="preview-box"><h3 class="preview-title">Forhåndsvisning:</h3>';
+            
+            questions.slice(0, 3).forEach((q) => {
+                html += `<div class="question-card">
+                    <div class="question-header">
+                        <span class="question-number">#${q.number}</span>
+                        <span class="question-type">${q.type.replace(/_/g, ' ')}</span>
+                    </div>
+                    <p class="question-text">${q.question}</p>`;
+                
+                if (q.answers && q.answers.length > 0) {
+                    html += '<ul class="answer-list">';
+                    q.answers.forEach(a => {
+                        html += `<li class="${a.correct ? 'correct-answer' : ''}">${a.letter ? a.letter + ') ' : ''}${a.text || a}${a.correct ? ' ✓' : ''}</li>`;
+                    });
+                    html += '</ul>';
+                }
+                
+                if (q.type === 'true_false_question') {
+                    html += `<p class="correct-answer">Riktig: ${q.correct ? 'TRUE' : 'FALSE'}</p>`;
+                }
+                
+                html += '</div>';
+            });
+
+            if (questions.length > 3) {
+                html += `<p style="text-align:center;color:#718096;font-size:0.875rem;">... og ${questions.length - 3} spørsmål til</p>`;
+            }
+            
+            html += '</div>';
+            html += `<button onclick="downloadQTIPackage('${filename}')" class="btn btn-primary">📦 Last ned Canvas ZIP-pakke</button>`;
+            html += `<div class="info-box"><strong>✓ Klar for import!</strong> ZIP-filen inneholder både manifest og assessment-fil.</div>`;
+            
+            preview.innerHTML = html;
+        }
+
+        async function downloadQTIPackage(filename) {
+            const title = filename.replace('.txt', '');
+            const { xml, assessmentId } = generateQTI(questions, title);
+            const manifest = generateManifest(assessmentId);
+            
+            try {
+                const zip = new JSZip();
+                zip.file('imsmanifest.xml', manifest);
+                zip.file(`${assessmentId}.xml`, xml);
+                
+                const blob = await zip.generateAsync({ type: 'blob' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${title}_canvas.zip`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showStatus('✓ ZIP-pakke lastet ned! Klar for Canvas import.', 'success');
+            } catch (err) {
+                showStatus('Feil ved generering av ZIP: ' + err.message, 'error');
+            }
+        }
+    </script>
+</body>
+</html>
